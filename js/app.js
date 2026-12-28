@@ -24,7 +24,9 @@ const els = {
   exerciseId: document.getElementById('exercise-id'),
   exerciseName: document.getElementById('exercise-name'),
   exerciseDevice: document.getElementById('exercise-device'),
-  exerciseWeight: document.getElementById('exercise-weight'),
+  exerciseUnit: document.getElementById('exercise-unit'),
+  exerciseValue: document.getElementById('exercise-value'),
+  exerciseValueLabel: document.getElementById('exercise-value-label'),
   exerciseCancel: document.getElementById('exercise-cancel'),
   exerciseList: document.getElementById('exercise-list'),
   exportButton: document.getElementById('export-button'),
@@ -73,6 +75,17 @@ function exerciseById(id) {
   return store.getData().exercises.find((e) => e.id === id);
 }
 
+function formatExerciseValue(exercise) {
+  return `${exercise.value} ${exercise.unit === 'min' ? 'Minuten' : 'kg'}`;
+}
+
+function updateExerciseValueField() {
+  const isTime = els.exerciseUnit.value === 'min';
+  els.exerciseValueLabel.textContent = isTime ? 'Zeit (Minuten)' : 'Gewicht (kg)';
+  els.exerciseValue.placeholder = isTime ? 'z. B. 45' : 'z. B. 60';
+  els.exerciseValue.step = isTime ? '1' : '0.5';
+}
+
 function switchView(view) {
   for (const [name, section] of Object.entries(els.views)) {
     section.hidden = name !== view;
@@ -87,7 +100,7 @@ function renderExerciseSelect() {
   for (const exercise of exercises) {
     const option = document.createElement('option');
     option.value = exercise.id;
-    option.textContent = `${exercise.name} (${exercise.weight} kg)`;
+    option.textContent = `${exercise.name} (${formatExerciseValue(exercise)})`;
     els.entryExercise.append(option);
   }
   els.entryExercise.disabled = exercises.length === 0;
@@ -110,11 +123,14 @@ function renderEntries() {
     .map((entry) => {
       const exercise = exerciseById(entry.exerciseId);
       const name = exercise ? escapeHtml(exercise.name) : 'Unbekannte Übung';
+      const nextLabel = exercise
+        ? `${exercise.unit === 'min' ? 'Zeit' : 'Gewicht'} nächstes Mal`
+        : 'Nächstes Mal';
       return `<li>
         <div>
           <strong>${name}</strong><br>
           <span class="details">${entry.repetitions} × Wiederholungen ·
-          Gewicht nächstes Mal: ${NEXT_LABELS[entry.next] ?? entry.next}</span>
+          ${nextLabel}: ${NEXT_LABELS[entry.next] ?? entry.next}</span>
         </div>
         <div class="item-actions">
           <button type="button" class="danger" data-delete-entry="${entry.id}">Löschen</button>
@@ -137,7 +153,7 @@ function renderExercises() {
         <div>
           <strong>${escapeHtml(exercise.name)}</strong><br>
           <span class="details">
-            ${exercise.weight} kg${exercise.device ? ` · ${escapeHtml(exercise.device)}` : ''}
+            ${formatExerciseValue(exercise)}${exercise.device ? ` · ${escapeHtml(exercise.device)}` : ''}
             · ${entryCount} Einträge
           </span>
         </div>
@@ -155,11 +171,14 @@ function resetExerciseForm() {
   els.exerciseId.value = '';
   els.exerciseFormTitle.textContent = 'Übung hinzufügen';
   els.exerciseCancel.hidden = true;
+  updateExerciseValueField();
 }
 
 els.tabs.forEach((tab) => {
   tab.addEventListener('click', () => switchView(tab.dataset.view));
 });
+
+els.exerciseUnit.addEventListener('change', updateExerciseValueField);
 
 els.entryDate.value = today();
 els.entryDate.addEventListener('change', renderEntries);
@@ -198,7 +217,8 @@ els.exerciseForm.addEventListener('submit', (event) => {
   const input = {
     name: els.exerciseName.value,
     device: els.exerciseDevice.value,
-    weight: els.exerciseWeight.value,
+    unit: els.exerciseUnit.value,
+    value: els.exerciseValue.value,
   };
   try {
     if (els.exerciseId.value) {
@@ -229,7 +249,9 @@ els.exerciseList.addEventListener('click', (event) => {
     els.exerciseId.value = exercise.id;
     els.exerciseName.value = exercise.name;
     els.exerciseDevice.value = exercise.device;
-    els.exerciseWeight.value = exercise.weight;
+    els.exerciseUnit.value = exercise.unit;
+    updateExerciseValueField();
+    els.exerciseValue.value = exercise.value;
     els.exerciseFormTitle.textContent = 'Übung bearbeiten';
     els.exerciseCancel.hidden = false;
     els.exerciseName.focus();
@@ -313,6 +335,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+updateExerciseValueField();
 renderExerciseSelect();
 renderEntries();
 renderExercises();

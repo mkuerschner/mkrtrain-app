@@ -6,9 +6,11 @@ bleiben lokal im Browser (localStorage) und werden nicht an einen Server
 
 ## Funktionen
 
-- **Übungen verwalten**: Name, Basis-Einstellungen am Gerät und Grundgewicht (kg)
+- **Übungen verwalten**: Name, Basis-Einstellungen am Gerät sowie Grundwert als
+  Gewicht (kg) oder Zeit (Minuten)
 - **Training dokumentieren**: pro Tag und Übung die Wiederholungen sowie das
-  Gewicht für das nächste Mal erfassen (gleich / mehr / weniger)
+  Gewicht beziehungsweise die Zeit für das nächste Mal erfassen
+  (gleich / mehr / weniger)
 - **Export & Import**: alle Daten als JSON-Datei sichern, zusammenführen oder
   vollständig ersetzen
 - **Offline & installierbar**: über Service Worker und Web App Manifest
@@ -25,15 +27,20 @@ Der Export ist eine JSON-Datei mit dem Schema:
 
 ```json
 {
-  "version": 1,
-  "exercises": [{ "id": "...", "name": "...", "device": "...", "weight": 60 }],
+  "version": 2,
+  "exercises": [
+    { "id": "...", "name": "...", "device": "...", "unit": "kg", "value": 60 },
+    { "id": "...", "name": "...", "device": "...", "unit": "min", "value": 45 }
+  ],
   "entries": [
     { "id": "...", "date": "2026-12-28", "exerciseId": "...", "repetitions": 10, "next": "more" }
   ]
 }
 ```
 
-`next` ist einer der Werte `same`, `more`, `less`.
+`unit` ist `kg` oder `min`; `next` ist einer der Werte `same`, `more`, `less`.
+Ältere Exporte mit `version: 1` und `weight` werden beim Import automatisch als
+Kilogramm übernommen.
 
 ## Entwicklung
 

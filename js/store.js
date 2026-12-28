@@ -1,6 +1,6 @@
 (() => {
 const STORAGE_KEY = 'mkr-trainingsapp/v1';
-const DATA_VERSION = 1;
+const DATA_VERSION = 2;
 const NEXT_WEIGHT_OPTIONS = ['same', 'more', 'less'];
 
 function emptyData() {
@@ -20,11 +20,20 @@ function validateExercise(input) {
     throw new Error('Der Übungename darf nicht leer sein.');
   }
   const device = String(input?.device ?? '').trim();
-  const weight = Number(input?.weight);
-  if (!Number.isFinite(weight) || weight < 0) {
-    throw new Error('Das Gewicht muss eine Zahl größer oder gleich 0 sein.');
+  const unit = input?.unit ?? 'kg';
+  if (!['kg', 'min'].includes(unit)) {
+    throw new Error('Bitte wähle Gewicht (kg) oder Zeit (Minuten).');
   }
-  return { id: input?.id || uid(), name, device, weight };
+  const rawValue = input?.value !== undefined ? input.value : input?.weight;
+  const value = Number(rawValue);
+  if (rawValue === '' || !Number.isFinite(value) || value < 0) {
+    throw new Error(
+      unit === 'min'
+        ? 'Die Zeit muss eine Zahl größer oder gleich 0 sein.'
+        : 'Das Gewicht muss eine Zahl größer oder gleich 0 sein.',
+    );
+  }
+  return { id: input?.id || uid(), name, device, unit, value };
 }
 
 function validateEntry(input, exerciseIds) {
@@ -48,7 +57,7 @@ function validateEntry(input, exerciseIds) {
 }
 
 function sanitizeData(raw) {
-  if (!raw || typeof raw !== 'object' || raw.version !== DATA_VERSION) {
+  if (!raw || typeof raw !== 'object' || ![1, DATA_VERSION].includes(raw.version)) {
     throw new Error('Die Datei hat ein nicht unterstütztes Format.');
   }
   if (!Array.isArray(raw.exercises) || !Array.isArray(raw.entries)) {

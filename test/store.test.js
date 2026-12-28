@@ -8,6 +8,7 @@ const {
   mergeData,
   parseImport,
   STORAGE_KEY,
+  DATA_VERSION,
   validateEntry,
   validateExercise,
 } = globalThis.TrainingsStore;
@@ -26,7 +27,7 @@ function freshStore() {
 }
 
 function addExercise(store, name = 'Bankdrücken') {
-  return store.addExercise({ name, device: 'Bank 3', weight: 60 });
+  return store.addExercise({ name, device: 'Bank 3', unit: 'kg', value: 60 });
 }
 
 function addEntry(store, exercise, overrides = {}) {
@@ -40,21 +41,40 @@ function addEntry(store, exercise, overrides = {}) {
 }
 
 test('emptyData hat Version, Übungen und Einträge', () => {
-  assert.deepEqual(emptyData(), { version: 1, exercises: [], entries: [] });
+  assert.deepEqual(emptyData(), { version: DATA_VERSION, exercises: [], entries: [] });
 });
 
-test('validateExercise normalisiert und prüft Eingaben', () => {
-  const exercise = validateExercise({ name: '  Kurzhanteln  ', device: ' Bank ', weight: '20.5' });
+test('validateExercise normalisiert Gewicht und Zeit', () => {
+  const exercise = validateExercise({
+    name: '  Kurzhanteln  ',
+    device: ' Bank ',
+    unit: 'kg',
+    value: '20.5',
+  });
   assert.equal(exercise.name, 'Kurzhanteln');
   assert.equal(exercise.device, 'Bank');
-  assert.equal(exercise.weight, 20.5);
+  assert.equal(exercise.unit, 'kg');
+  assert.equal(exercise.value, 20.5);
   assert.ok(exercise.id);
-  assert.throws(() => validateExercise({ name: ' ', weight: 10 }), /Übungename/);
-  assert.throws(() => validateExercise({ name: 'X', weight: -1 }), /Gewicht/);
-  assert.throws(() => validateExercise({ name: 'X', weight: 'abc' }), /Gewicht/);
+
+  const timeExercise = validateExercise({ name: 'Plank', unit: 'min', value: '45' });
+  assert.equal(timeExercise.unit, 'min');
+  assert.equal(timeExercise.value, 45);
+
+  assert.throws(() => validateExercise({ name: ' ', value: 10 }), /Übungename/);
+  assert.throws(() => validateExercise({ name: 'X', value: -1 }), /Gewicht/);
+  assert.throws(() => validateExercise({ name: 'X', value: 'abc' }), /Gewicht/);
+  assert.throws(() => validateExercise({ name: 'X', unit: 'min', value: -1 }), /Zeit/);
+  assert.throws(() => validateExercise({ name: 'X', unit: 'hours', value: 1 }), /Gewicht/);
 });
 
-test('validateEntry prüft Übung, Wiederholungen, Datum und Gewichtstrend', () => {
+test('validateExercise akzeptiert ältere weight-Daten als Kilogramm', () => {
+  const exercise = validateExercise({ name: 'Alte Übung', weight: 60 });
+  assert.equal(exercise.unit, 'kg');
+  assert.equal(exercise.value, 60);
+});
+
+test('validateEntry prüft Übung, Wiederholungen, Datum und Werttrend', () => {
   const ids = new Set(['ex-1']);
   const entry = validateEntry(
     { date: '2026-12-28', exerciseId: 'ex-1', repetitions: 12, next: 'less' },
@@ -85,11 +105,16 @@ test('Übungen anlegen, aktualisieren und löschen', () => {
   assert.equal(store.getData().exercises.length, 1);
   assert.throws(() => addExercise(store, 'bankdrücken'), /existiert bereits/);
 
-  store.updateExercise(exercise.id, { name: 'Bankdrücken breit', device: 'Bank 1', weight: 62.5 });
+  store.updateExercise(exercise.id, {
+    name: 'Bankdrücken breit',
+    device: 'Bank 1',
+    unit: 'kg',
+    value: 62.5,
+  });
   assert.equal(store.getData().exercises[0].name, 'Bankdrücken breit');
-  assert.equal(store.getData().exercises[0].weight, 62.5);
+  assert.equal(store.getData().exercises[0].value, 62.5);
   assert.throws(
-    () => store.updateExercise('missing', { name: 'X', weight: 1 }),
+    () => store.updateExercise('missing', { name: 'X', value: 1 }),
     /nicht gefunden/,
   );
 
@@ -134,6 +159,22 @@ test('Daten bleiben im Storage erhalten', () => {
   assert.equal(reloaded.getData().entries.length, 1);
 });
 
+test('älterer Storage-Stand wird als Kilogramm übernommen', () => {
+  const storage = mockStorage();
+  storage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      version: 1,
+      exercises: [{ id: 'old', name: 'Alt', device: '', weight: 60 }],
+      entries: [],
+    }),
+  );
+  const store = createStore(storage);
+  assert.equal(store.getData().version, DATA_VERSION);
+  assert.equal(store.getData().exercises[0].unit, 'kg');
+  assert.equal(store.getData().exercises[0].value, 60);
+});
+
 test('Export und Import im Merge-Modus überspringen Duplikate', () => {
   const store = freshStore();
   const exercise = addExercise(store);
@@ -158,11 +199,12 @@ test('Import im Replace-Modus ersetzt alle Daten', () => {
   const store = freshStore();
   addExercise(store, 'Alte Übung');
   const incoming = emptyData();
-  incoming.exercises.push({ id: 'ex-neu', name: 'Neu', device: '', weight: 40 });
+  incoming.exercises.push({ id: 'ex-neu', name: 'Neu', device: '', unit: 'min', value: 40 });
   const result = store.importData(JSON.stringify(incoming), 'replace');
   assert.equal(result.addedExercises, 1);
   assert.equal(store.getData().exercises.length, 1);
   assert.equal(store.getData().exercises[0].name, 'Neu');
+  assert.equal(store.getData().exercises[0].unit, 'min');
 });
 
 test('Import validiert Format und Referenzen', () => {
@@ -172,7 +214,7 @@ test('Import validiert Format und Referenzen', () => {
     () =>
       parseImport(
         JSON.stringify({
-          version: 1,
+          version: DATA_VERSION,
           exercises: [],
           entries: [{ id: 'e1', date: '2026-12-28', exerciseId: 'missing', repetitions: 5, next: 'same' }],
         }),
