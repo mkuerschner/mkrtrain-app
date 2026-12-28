@@ -1,0 +1,10 @@
+{
+  "name": "mkr-trainingsapp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lokale PWA zum Dokumentieren von Krafttraining",
+  "scripts": {
+    "test": "node --test"
+  }
+}
