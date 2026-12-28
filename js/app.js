@@ -9,6 +9,7 @@ const els = {
   tabs: document.querySelectorAll('.tab-button'),
   views: {
     training: document.getElementById('view-training'),
+    overview: document.getElementById('view-overview'),
     exercises: document.getElementById('view-exercises'),
     data: document.getElementById('view-data'),
   },
@@ -19,6 +20,9 @@ const els = {
   noExercisesHint: document.getElementById('no-exercises-hint'),
   entriesList: document.getElementById('entries-list'),
   entriesDateLabel: document.getElementById('entries-date-label'),
+  overviewExercise: document.getElementById('overview-exercise'),
+  overviewSummary: document.getElementById('overview-summary'),
+  overviewList: document.getElementById('overview-list'),
   exerciseForm: document.getElementById('exercise-form'),
   exerciseFormTitle: document.getElementById('exercise-form-title'),
   exerciseId: document.getElementById('exercise-id'),
@@ -92,6 +96,9 @@ function switchView(view) {
   }
   els.tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.view === view));
   clearMessage();
+  if (view === 'overview') {
+    renderOverview();
+  }
 }
 
 function renderExerciseSelect() {
@@ -140,6 +147,65 @@ function renderEntries() {
     .join('');
 }
 
+function renderOverview() {
+  const { exercises, entries } = store.getData();
+  const selectedExerciseId = els.overviewExercise.value;
+  els.overviewExercise.innerHTML = '';
+  const allExercisesOption = document.createElement('option');
+  allExercisesOption.value = '';
+  allExercisesOption.textContent = 'Alle Übungen';
+  els.overviewExercise.append(allExercisesOption);
+  for (const exercise of exercises) {
+    const option = document.createElement('option');
+    option.value = exercise.id;
+    option.textContent = `${exercise.name} (${formatExerciseValue(exercise)})`;
+    els.overviewExercise.append(option);
+  }
+  els.overviewExercise.value = exercises.some((exercise) => exercise.id === selectedExerciseId)
+    ? selectedExerciseId
+    : '';
+  const exerciseId = els.overviewExercise.value;
+  const visibleEntries = entries
+    .filter((entry) => !exerciseId || entry.exerciseId === exerciseId)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const selectedExercise = exercises.find((exercise) => exercise.id === exerciseId);
+  const entryLabel = visibleEntries.length === 1 ? 'Trainingseintrag' : 'Trainingseinträge';
+  els.overviewSummary.textContent = `${visibleEntries.length} ${entryLabel}${
+    selectedExercise ? ` für ${selectedExercise.name}` : ''
+  }`;
+  if (visibleEntries.length === 0) {
+    els.overviewList.innerHTML = '<p class="empty">Keine Trainingseinträge gefunden.</p>';
+    return;
+  }
+  const dates = [...new Set(visibleEntries.map((entry) => entry.date))];
+  els.overviewList.innerHTML = dates
+    .map((date) => {
+      const dayEntries = visibleEntries.filter((entry) => entry.date === date);
+      const entriesHtml = dayEntries
+        .map((entry) => {
+          const exercise = exercises.find((item) => item.id === entry.exerciseId);
+          const name = exercise ? escapeHtml(exercise.name) : 'Unbekannte Übung';
+          const nextLabel = exercise
+            ? `${exercise.unit === 'min' ? 'Zeit' : 'Gewicht'} nächstes Mal`
+            : 'Nächstes Mal';
+          const baseValue = exercise ? ` · Basis: ${formatExerciseValue(exercise)}` : '';
+          return `<li>
+            <div>
+              <strong>${name}</strong><br>
+              <span class="details">${entry.repetitions} × Wiederholungen${baseValue} ·
+              ${nextLabel}: ${NEXT_LABELS[entry.next] ?? entry.next}</span>
+            </div>
+          </li>`;
+        })
+        .join('');
+      return `<section class="card overview-day">
+        <h3>${formatDate(date)}</h3>
+        <ul class="entry-list">${entriesHtml}</ul>
+      </section>`;
+    })
+    .join('');
+}
+
 function renderExercises() {
   const { exercises } = store.getData();
   if (exercises.length === 0) {
@@ -179,6 +245,7 @@ els.tabs.forEach((tab) => {
 });
 
 els.exerciseUnit.addEventListener('change', updateExerciseValueField);
+els.overviewExercise.addEventListener('change', renderOverview);
 
 els.entryDate.value = today();
 els.entryDate.addEventListener('change', renderEntries);
@@ -338,4 +405,5 @@ if ('serviceWorker' in navigator) {
 updateExerciseValueField();
 renderExerciseSelect();
 renderEntries();
+renderOverview();
 renderExercises();

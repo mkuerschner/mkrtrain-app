@@ -50,11 +50,12 @@ body {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .tab-button {
-  flex: 1;
+  flex: 1 1 6rem;
   padding: 0.6rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;

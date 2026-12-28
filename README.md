@@ -11,6 +11,8 @@ bleiben lokal im Browser (localStorage) und werden nicht an einen Server
 - **Training dokumentieren**: pro Tag und Übung die Wiederholungen sowie das
   Gewicht beziehungsweise die Zeit für das nächste Mal erfassen
   (gleich / mehr / weniger)
+- **Trainingsübersicht**: alle Einträge nach Datum gruppiert anzeigen und nach
+  Übung filtern
 - **Export & Import**: alle Daten als JSON-Datei sichern, zusammenführen oder
   vollständig ersetzen
 - **Offline & installierbar**: über Service Worker und Web App Manifest
