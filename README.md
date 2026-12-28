@@ -15,8 +15,9 @@ bleiben lokal im Browser (localStorage) und werden nicht an einen Server
 
 ## Nutzung
 
-Einfach `index.html` im Browser öffnen oder die App über einen statischen
-Webspace hosten (z. B. GitHub Pages) und im Browser „Installieren“ wählen.
+Einfach `index.html` im Browser öffnen – ein Webserver ist nicht nötig.
+Für die Nutzung auf dem Handy die App über HTTPS hosten (z. B. GitHub Pages)
+und im Browser „Installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen.
 
 ## Datenformat
 

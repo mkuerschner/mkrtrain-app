@@ -1,19 +1,20 @@
-export const STORAGE_KEY = 'mkr-trainingsapp/v1';
-export const DATA_VERSION = 1;
-export const NEXT_WEIGHT_OPTIONS = ['same', 'more', 'less'];
+(() => {
+const STORAGE_KEY = 'mkr-trainingsapp/v1';
+const DATA_VERSION = 1;
+const NEXT_WEIGHT_OPTIONS = ['same', 'more', 'less'];
 
-export function emptyData() {
+function emptyData() {
   return { version: DATA_VERSION, exercises: [], entries: [] };
 }
 
-export function uid() {
+function uid() {
   if (globalThis.crypto?.randomUUID) {
     return globalThis.crypto.randomUUID();
   }
   return `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function validateExercise(input) {
+function validateExercise(input) {
   const name = String(input?.name ?? '').trim();
   if (!name) {
     throw new Error('Der Übungename darf nicht leer sein.');
@@ -26,7 +27,7 @@ export function validateExercise(input) {
   return { id: input?.id || uid(), name, device, weight };
 }
 
-export function validateEntry(input, exerciseIds) {
+function validateEntry(input, exerciseIds) {
   const exerciseId = String(input?.exerciseId ?? '');
   if (!exerciseIds.has(exerciseId)) {
     throw new Error('Bitte wähle eine gültige Übung aus.');
@@ -59,7 +60,7 @@ function sanitizeData(raw) {
   return { version: DATA_VERSION, exercises, entries };
 }
 
-export function parseImport(text) {
+function parseImport(text) {
   let raw;
   try {
     raw = JSON.parse(text);
@@ -69,7 +70,7 @@ export function parseImport(text) {
   return sanitizeData(raw);
 }
 
-export function mergeData(current, incoming) {
+function mergeData(current, incoming) {
   const exerciseIds = new Set(current.exercises.map((e) => e.id));
   const entryIds = new Set(current.entries.map((e) => e.id));
   const result = {
@@ -101,7 +102,7 @@ export function mergeData(current, incoming) {
   return { data: result, addedExercises, addedEntries, skipped };
 }
 
-export function createStore(storage) {
+function createStore(storage) {
   let data = emptyData();
   const raw = storage.getItem(STORAGE_KEY);
   if (raw) {
@@ -198,3 +199,16 @@ export function createStore(storage) {
     },
   };
 }
+globalThis.TrainingsStore = {
+  STORAGE_KEY,
+  DATA_VERSION,
+  NEXT_WEIGHT_OPTIONS,
+  emptyData,
+  uid,
+  validateExercise,
+  validateEntry,
+  parseImport,
+  mergeData,
+  createStore,
+};
+})();

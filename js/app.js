@@ -1,4 +1,4 @@
-import { createStore } from './store.js';
+const { createStore } = globalThis.TrainingsStore;
 
 const store = createStore(window.localStorage);
 
