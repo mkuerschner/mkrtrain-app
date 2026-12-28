@@ -15,6 +15,7 @@
     <h1>MKR Trainingsapp</h1>
     <nav class="tabs" aria-label="Bereiche">
       <button class="tab-button active" data-view="training" type="button">Training</button>
+      <button class="tab-button" data-view="overview" type="button">Übersicht</button>
       <button class="tab-button" data-view="exercises" type="button">Übungen</button>
       <button class="tab-button" data-view="data" type="button">Daten</button>
     </nav>
@@ -53,6 +54,18 @@
       </div>
       <h3>Einträge am <span id="entries-date-label"></span></h3>
       <ul id="entries-list" class="entry-list"></ul>
+    </section>
+
+    <section id="view-overview" class="view" hidden>
+      <h2>Trainingsübersicht</h2>
+      <div class="card">
+        <label for="overview-exercise">Übung filtern</label>
+        <select id="overview-exercise">
+          <option value="">Alle Übungen</option>
+        </select>
+        <p id="overview-summary" class="hint"></p>
+      </div>
+      <div id="overview-list"></div>
     </section>
 
     <section id="view-exercises" class="view" hidden>
