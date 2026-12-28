@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mkr-trainingsapp-v1';
+const CACHE_NAME = 'mkr-trainingsapp-v2';
 const APP_SHELL = [
   './',
   './index.html',

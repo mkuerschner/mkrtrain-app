@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import '../js/store.js';
+
+const {
   createStore,
   emptyData,
   mergeData,
@@ -8,7 +10,7 @@ import {
   STORAGE_KEY,
   validateEntry,
   validateExercise,
-} from '../js/store.js';
+} = globalThis.TrainingsStore;
 
 function mockStorage() {
   const values = new Map();
